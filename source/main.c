@@ -12,7 +12,7 @@
 #define HAS_FAT 0
 #endif
 
-#define SAVE_MAGIC   0x504B4944u /* "PKID" */
+#define SAVE_MAGIC   0x504B4944u
 #define SAVE_VERSION 1u
 #define SAVE_PATH    "/pokemon_idle.sav"
 
@@ -31,58 +31,17 @@ typedef struct {
 
 typedef struct {
     const char* name;
-    const char* art[4];
 } WildMon;
 
 static const WildMon WILD_TABLE[] = {
-    { "RATTATA", {
-        "  /\\_/\\  ",
-        " ( o.o ) ",
-        "  > ^ <  ",
-        "  ~(_)_  "
-    }},
-    { "PIDGEY", {
-        "   ___   ",
-        "  (o> )  ",
-        " //_\\ \\  ",
-        "   \" \"   "
-    }},
-    { "CATERPIE", {
-        "  o  o   ",
-        " (o..o)  ",
-        "  \\__/-- ",
-        "  oooo~  "
-    }},
-    { "EEVEE", {
-        "  /\\ /\\  ",
-        " ( ^.^ ) ",
-        "  /###\\  ",
-        "  (___)~ "
-    }},
-    { "CHARMANDER", {
-        "   /\\    ",
-        "  (o_o) *",
-        "  /|_\\ / ",
-        "   / \\   "
-    }},
-    { "SNORLAX", {
-        "  /\\_/\\  ",
-        " ( -_- ) ",
-        " /     \\ ",
-        " (_____) "
-    }},
-    { "DRAGONITE", {
-        "  \\___/  ",
-        " ( o_o ) ",
-        " /|===|\\ ",
-        "  /   \\  "
-    }},
-    { "MEWTWO", {
-        "  |\\_/|  ",
-        " ( >_< ) ",
-        "  /| |\\  ",
-        "  /   \\~ "
-    }}
+    { "RATTATA" },
+    { "PIDGEY" },
+    { "CATERPIE" },
+    { "EEVEE" },
+    { "CHARMANDER" },
+    { "SNORLAX" },
+    { "DRAGONITE" },
+    { "MEWTWO" }
 };
 
 #define WILD_COUNT (sizeof(WILD_TABLE) / sizeof(WILD_TABLE[0]))
@@ -193,7 +152,7 @@ static void loadGame(void) {
         u32 now = (u32)time(NULL);
         if (now > gSave.lastTimestamp) {
             u32 elapsed = now - gSave.lastTimestamp;
-            if (elapsed > 86400u) elapsed = 86400u; /* cap at 24h */
+            if (elapsed > 86400u) elapsed = 86400u;
             if (elapsed >= 10u) {
                 u32 reward = (elapsed * getAutoDps()) / 2u;
                 if (reward < 5u) reward = 5u;
@@ -257,8 +216,7 @@ static void renderTop(PrintConsole* top) {
     const WildMon* w = &WILD_TABLE[gEnemyIdx];
     iprintf("WILD: %-12s            \n", w->name);
     for (int i = 0; i < 8; i++) {
-    for (int i = 0; i < 4; i++) {
-    iprintf("                              \n");
+        iprintf("                              \n");
     }
 
     char bar[24];
@@ -298,7 +256,6 @@ static void renderBottom(PrintConsole* bottom) {
 
     iprintf("\x1b[36m  [ TOUCH SCREEN CONTROLS ]   \x1b[39m\n\n");
 
-    /* Button 1: rows 2..7, cols 1..30 */
     iprintf(" +----------------------------+\n");
     iprintf(" |                            |\n");
     iprintf(" |   \x1b[33mTAP TO ATTACK! (or A)\x1b[39m    |\n");
@@ -306,7 +263,6 @@ static void renderBottom(PrintConsole* bottom) {
     iprintf(" |                            |\n");
     iprintf(" +----------------------------+\n\n");
 
-    /* Row 2 Buttons: rows 9..14 */
     u32 atkCost = getAtkCost();
     u32 budCost = getBuddyCost();
     const char* c1 = (gSave.money >= atkCost) ? "\x1b[32m" : "\x1b[37m";
@@ -320,7 +276,6 @@ static void renderBottom(PrintConsole* bottom) {
             (unsigned long)atkCost, (unsigned long)budCost);
     iprintf(" +------------+ +------------+\n\n");
 
-    /* Row 3 Buttons: rows 16..20 */
     u32 ballCost = getBallCost();
     const char* c3 = (gSave.money >= ballCost) ? "\x1b[32m" : "\x1b[37m";
 
@@ -383,6 +338,7 @@ int main(void) {
 
     vramSetBankA(VRAM_A_MAIN_BG);
     vramSetBankC(VRAM_C_SUB_BG);
+
     vramSetBankB(VRAM_B_MAIN_SPRITE);
     oamInit(&oamMain, SpriteMapping_1D_128, false);
     dmaCopy(pikachuPal, SPRITE_PALETTE, pikachuPalLen);
@@ -410,11 +366,13 @@ int main(void) {
 
     while (pmMainLoop()) {
         swiWaitForVBlank();
+
         int spriteX = (gHitFlash > 0) ? 98 : 96;
         oamSet(&oamMain, 0, spriteX, 40, 0, 0,
                SpriteSize_64x64, SpriteColorFormat_256Color,
                monGfx, -1, false, false, false, false, false);
         oamUpdate(&oamMain);
+
         gFrameCount++;
 
         if (gHitFlash > 0) {
@@ -422,13 +380,11 @@ int main(void) {
             if (gHitFlash == 0) gDirty = true;
         }
 
-        /* Auto-attack once per second (60 VBlanks) */
         if (gFrameCount % 60 == 0) {
             dealDamage(getAutoDps());
             gDirty = true;
         }
 
-        /* Auto-save every 30 seconds */
         if (gFatReady && (gFrameCount % 1800 == 0)) {
             saveGame(true);
         }

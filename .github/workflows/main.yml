@@ -1,0 +1,32 @@
+name: Build Pokemon Idle NDS
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm:latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build .nds ROM
+        run: |
+          if [ ! -f /opt/devkitpro/examples/nds/hello_world/Makefile ]; then
+            dkp-pacman -Sy --noconfirm nds-examples
+          fi
+          cp /opt/devkitpro/examples/nds/hello_world/Makefile ./Makefile
+          if [ -f "$DEVKITPRO/libnds/lib/libfat.a" ] && ! grep -q -- "-lfat" Makefile; then
+            sed -i 's/-lnds9/-lfat -lnds9/' Makefile
+          fi
+          make
+          ls -la *.nds
+
+      - name: Upload .nds artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokemon-idle-nds-demo
+          path: "*.nds"

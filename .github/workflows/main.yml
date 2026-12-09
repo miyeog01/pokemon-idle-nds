@@ -15,13 +15,24 @@ jobs:
 
       - name: Build .nds ROM
         run: |
-          if [ ! -f /opt/devkitpro/examples/nds/templates/arm9/Makefile ]; then
+          export PATH="$DEVKITPRO/tools/bin:$PATH"
+          if [ ! -f /opt/devkitpro/examples/nds/hello_world/Makefile ]; then
             dkp-pacman -Sy --noconfirm nds-examples
           fi
-          cp /opt/devkitpro/examples/nds/templates/arm9/Makefile ./Makefile
-          sed -i 's/^GRAPHICS.*/GRAPHICS := graphics/' Makefile
+          cp /opt/devkitpro/examples/nds/hello_world/Makefile ./Makefile
           if [ -f "$DEVKITPRO/libnds/lib/libfat.a" ] && ! grep -q -- "-lfat" Makefile; then
             sed -i 's/-lnds9/-lfat -lnds9/' Makefile
+          fi
+          if [ -d graphics ]; then
+            for img in graphics/*.png; do
+              [ -f "$img" ] || continue
+              base=$(basename "$img" .png)
+              opts="-gB8 -gt -m!"
+              if [ -s "graphics/${base}.grit" ]; then
+                opts=$(tr -d '\r\n' < "graphics/${base}.grit")
+              fi
+              grit "$img" $opts -ftc -o "source/${base}"
+            done
           fi
           make
           ls -la *.nds

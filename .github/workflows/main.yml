@@ -15,10 +15,11 @@ jobs:
 
       - name: Build .nds ROM
         run: |
-          if [ ! -f /opt/devkitpro/examples/nds/hello_world/Makefile ]; then
+          if [ ! -f /opt/devkitpro/examples/nds/templates/arm9/Makefile ]; then
             dkp-pacman -Sy --noconfirm nds-examples
           fi
-          cp /opt/devkitpro/examples/nds/hello_world/Makefile ./Makefile
+          cp /opt/devkitpro/examples/nds/templates/arm9/Makefile ./Makefile
+          sed -i 's/^GRAPHICS.*/GRAPHICS := graphics/' Makefile
           if [ -f "$DEVKITPRO/libnds/lib/libfat.a" ] && ! grep -q -- "-lfat" Makefile; then
             sed -i 's/-lnds9/-lfat -lnds9/' Makefile
           fi

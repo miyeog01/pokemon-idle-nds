@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "pikachu.h"
 
 #if __has_include(<fat.h>)
 #include <fat.h>
@@ -254,10 +255,10 @@ static void renderTop(PrintConsole* top) {
     iprintf("------------------------------\n");
 
     const WildMon* w = &WILD_TABLE[gEnemyIdx];
-    const char* color = (gHitFlash > 0) ? "\x1b[31m" : "\x1b[36m";
     iprintf("WILD: %-12s            \n", w->name);
+    for (int i = 0; i < 8; i++) {
     for (int i = 0; i < 4; i++) {
-        iprintf("        %s%s\x1b[39m              \n", color, w->art[i]);
+    iprintf("                              \n");
     }
 
     char bar[24];
@@ -382,6 +383,12 @@ int main(void) {
 
     vramSetBankA(VRAM_A_MAIN_BG);
     vramSetBankC(VRAM_C_SUB_BG);
+    vramSetBankB(VRAM_B_MAIN_SPRITE);
+    oamInit(&oamMain, SpriteMapping_1D_128, false);
+    dmaCopy(pikachuPal, SPRITE_PALETTE, pikachuPalLen);
+
+    u16* monGfx = oamAllocateGfx(&oamMain, SpriteSize_64x64, SpriteColorFormat_256Color);
+    dmaCopy(pikachuTiles, monGfx, pikachuTilesLen);
 
     PrintConsole topScreen;
     PrintConsole bottomScreen;
@@ -403,6 +410,11 @@ int main(void) {
 
     while (pmMainLoop()) {
         swiWaitForVBlank();
+        int spriteX = (gHitFlash > 0) ? 98 : 96;
+        oamSet(&oamMain, 0, spriteX, 40, 0, 0,
+               SpriteSize_64x64, SpriteColorFormat_256Color,
+               monGfx, -1, false, false, false, false, false);
+        oamUpdate(&oamMain);
         gFrameCount++;
 
         if (gHitFlash > 0) {
